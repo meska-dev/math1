@@ -1,0 +1,348 @@
+# Research log — OEIS A194696
+
+`a(n) = 2 * A194693(n)`; the OEIS comment conjectures that the number of toothpicks or
+D-toothpicks added to the D-toothpick "wide triangle of the second kind" A194440 at stage `2^k + n`
+tends, as `k → ∞`, to `A194696(n)` (equivalently: the rows of A194441 written as a triangle
+converge to A194696).
+
+Session: 2026-12-22, 22:04 – 23:30 UTC (this log). Machine: 4 CPU, 15 GB, Lean 4.33.1 + Mathlib
+v4.33.1 in `/workspace/fc` (formal-conjectures at the pinned commit `9097e2f`).
+
+---
+
+## 1. Literature and status check (before any work)
+
+| source | result |
+| --- | --- |
+| OEIS A194696 | definition `2*A194693`, 51 terms, comment with the conjecture; no proof, no reference |
+| OEIS A194441 | 69 terms; `%F` conjectures `a(2^k)=2^k`, `a(2^k+1)=4`, `a(2^k+2)=4`, `a(2^k+3)=8`, `a(2^k-1)=2^k`, all by O. E. Pol (2011), none proved |
+| OEIS A194693 | 33 terms; `%F` conjectures `a(2^k)=7*2^(k-2)-1`, `a(2^k+1)=2^k+4`, `a(2^k+2)=10`, `a(2^k+3)=16` |
+| OEIS A194440 / A194692 / A194270 | the two structures and the growth rule; only illustrations and terms, no analysis |
+| `google-deepmind/formal-conjectures` | no A194440/A194441/A194693/A194696 (all 404) |
+| `lefttosolve2/open-math-agents` | open PR #227427 (@SirMacke) adds `statements/oeis-a194696.lean`; it compiles (one `sorry`), passes lint, and its rules reproduce all 69 A194441 terms — see §7. Not merged. |
+| literature (web search) | no paper on these D-toothpick sequences beyond Pol's OEIS entries and the Sloane "toothpick sequence" literature (A139250 etc.); nothing on A194696 |
+
+**Conclusion:** the statement is open; the conjecture is unproved; nothing in the literature
+establishes the dyadic limit.
+
+## 2. Definitions used
+
+The growth rule of the merged statement `OMA.S_oeis_a194693` (and of the pending A194696
+statement), reproduced verbatim in `A194696Symmetry.lean`:
+
+* elements are toothpicks (unit axis-parallel segments) and D-toothpicks (unit-cell diagonals)
+  between lattice points of `ℤ × ℤ`, stored as canonical unordered endpoint pairs;
+* a new element continues an element at one of its **exposed** endpoints (degree 1), turning by
+  45° in the direction of travel (135° from the incoming element): from an axis step `(±1,0)` or
+  `(0,±1)` the continuations are the two diagonals, from a diagonal `(±1,±1)` the continuations
+  are `(±1,0)` and `(0,±1)`;
+* an element may not duplicate an existing one, cross an existing diagonal (two diagonals of one
+  cell), or cross another element proposed at the same stage;
+* wide triangle of the second kind: seed = the vertical toothpick `(0,0)-(0,1)`; only exposed
+  endpoints in the wedge `2|x| ≤ y` branch; the lower end `(0,0)` is fixed and never branches.
+
+Simulator: `/workspace/research/a194696/sim.py` (exact, recomputes every candidate from all
+exposed endpoints each stage). Data: `data2.json` (1200 stages, 455 689 elements, 8.8 min).
+
+## 3. Validation of the model (not new mathematics)
+
+* A194441 reproduced for **all 69 listed terms** (stages 0–68).
+* A194693 reproduced for n = 1..12; A194696 = 2·A194693 likewise.
+* The conjecture holds numerically for n = 1..76 at k = 7..10.
+
+## 4. The structural invariant: mirror symmetry, and the factor 2
+
+**Theorem (verified in Lean, `A194696Symmetry.lean`).** The growth rule is equivariant under the
+reflection `x ↦ -x`; for a reflection-invariant structure `S`,
+`|S| = 2·|{e ∈ S : both endpoints in x > 0}| + |{e ∈ S : e meets the axis}|`
+(`card_decomp`), and for the additions at stage `n`
+`added n = 2·posHalf + axisPart` (`conjecture_iff`, `conjecture_of_selfsimilar`).
+
+This is the structural reason for the factor 2 in `A194696 = 2·A194693`: each stage splits into
+two mirrored halves plus the elements touching the axis. Verified numerically as an identity for
+all stages `t ≤ 1200` (`added = 2P + A`, and `P = N` for the two halves).
+
+**Reduction (Lean, `conjecture_iff`).** Assuming the symmetry and that the axis part vanishes at
+the stages `2^k + n` for large `k`, the A194696 statement is *equivalent* to
+`posAdded (2^k+n-1) = A194693(n)` for large `k`: all the remaining content is the behaviour of one
+half.
+
+## 5. Discovery 1 — dyadic saturation
+
+At every dyadic stage `2^k` the structure is **saturated**: every exposed branchable endpoint has
+both of its continuations blocked by crossing an existing diagonal — *except* the two lower
+corners `(±2^(k-1), 2^k)`, each of which has exactly 2 free continuations.
+
+Verified exactly for k = 4, 5, 6, 7, 8, 9, 10 (`saturate.py`):
+
+| k | branchable exposed sites | free sites | blocked candidate slots |
+| --- | --- | --- | --- |
+| 4 | 3 | 2 (the corners) | 4 |
+| 5 | 8 | 2 | 20 |
+| 6 | 26 | 2 | 80 |
+| 7 | 92 | 2 | 296 |
+| 8 | 344 | 2 | 1096 |
+| 9 | 1292 | 2 | 4140 |
+| 10 | 4948 | 2 | 15952 |
+
+Consequence: `added (2^k + 1) = 4` for `k ≥ 4`, which is the `%F` conjecture `a(2^k+1) = 4` of
+A194441 (and `A194696(1) = 4`). No branchable site is ever blocked by duplication — the mechanism
+is purely the crossing rule.
+
+## 6. Discovery 2 — the dyadic corner states are literally identical
+
+Take the structure at stage `2^k`, restrict to the Chebyshev ball of radius `R = 12` around the
+right corner `(2^(k-1), 2^k)`, and translate the corner to the origin. The resulting 90-element
+configuration is **the same set for every k = 4, …, 10** (`corner.py`). So the dyadic states do
+not merely converge locally: in a window of radius 12 they are already stationary from `k = 4`.
+
+Combined with §5 this is the mechanism of the conjecture: after stage `2^k` the only live sites
+are the two corner tips, whose neighbourhoods are scale-invariant, so the additions at
+`2^k + n` are the same for every `k` with `2^(k-1) ≥ n`.
+
+
+## 6b. Discovery 3 — the additions at a dyadic stage are exactly the top zigzag
+
+At stage `2^k` the elements added are **exactly** the `2^k` elements of the alternating zigzag
+
+    (-2^(k-1), 2^k) → (-2^(k-1)+1, 2^k-1) → (-2^(k-1)+2, 2^k) → … → (2^(k-1), 2^k)
+
+i.e. the diagonals that climb to height `2^k`, with `2^(k-1)+1` vertices on that height, spanning
+`x = -2^(k-1)` to `x = +2^(k-1)`. Verified for k = 4, …, 10 (`front.py`): at each such stage the
+number of elements reaching height `2^k` is exactly `2^k`, all of them added at that stage, and no
+other element is added.
+
+Consequences (all verified, none proved):
+
+* `added (2^k) = 2^k`, the `%F` conjecture `a(2^k) = 2^k` of A194441;
+* the two corner tips `(±2^(k-1), 2^k)` are created *by* the dyadic stage, which explains why the
+  saturation of §5 is stated at the corners: they are the newest, least embedded vertices.
+
+## 6c. Stationarity radius grows with the scale
+
+The radius-`R` corner window at stage `2^k` is the same for all `k ≥ k0(R)`, with
+
+| R | first k with stationarity | window size |
+| --- | --- | --- |
+| 12 | 4 | 90 |
+| 20 | 5 | 247 |
+
+(`corner.py`; stationarity then holds for every later k up to 10). This is the quantitative form
+of §6: the window needed to reproduce the additions up to offset `n` is of radius `≈ n`, and it is
+already stationary at the smallest scale where the window fits inside the triangle.
+
+## 7. The sharp self-similarity statement, and what it implies
+
+Write `P(m)` for the positive half of the additions at stage `m`, `A(m)` for the axis part
+(so `added m = 2·P(m) + A(m)`).
+
+**Verified exactly, for the whole computed range** (`data2.json`, k ≤ 9):
+
+* (i) `A(2^k + n) = 0` for all `1 ≤ n ≤ 2^(k-1)` — 0 violations for k = 3,…,9 (checked up to
+  n = 256 at k = 9). The smallest offset with an axis addition at scale k is `2^(k-1)+1`.
+* (ii) `P(2^k + n) = P(2^(k+1) + n)` for all `1 ≤ n ≤ 2^(k-1)` — 0 violations for k = 3,…,8.
+
+**Theorem (Lean, `conjecture_of_selfsimilar`).** If (i) and (ii) hold for all `k`, then the
+A194696 statement holds, with bound `K = n + 2` (given the reflection symmetry of §4).
+
+So the conjecture is reduced to a *local, scale-invariant* statement about the front at dyadic
+stages, and that statement is confirmed by exact computation for all scales reachable here
+(`2^9 = 512` stages; the check for (i) reaches `n = 256`).
+
+Other exact facts recorded: the height of the structure at stage `2^k` is exactly `2^k`
+(`maxy`), and `A(2^k) = 2` for every k ≥ 1 (the axis spike at height `2^k` is created at stage
+`2^k`).
+
+## 8. Lean artefacts
+
+`/workspace/fc/research/A194696Symmetry.lean` (≈540 lines, compiles, **no `sorry`**, only the
+axioms `propext`, `Classical.choice`, `Quot.sound`):
+
+| name | statement |
+| --- | --- |
+| `reflE`, `reflE_invol`, `reflE_inj` | the reflection of an edge is an involution |
+| `reflE_mkEdge`, `reflE_canonical`, `isDiag_refl`, `oppDiag_refl`, `branchDirs_refl` | the reflection is compatible with every ingredient of the rule |
+| `card_decomp` | `|S| = 2·posHalf S + axisPart S` for reflection-invariant `S` |
+| `posHalf_eq_negHalf` | the two halves have the same size |
+| `added_eq_card` | the number added at stage `m ≥ 2` is the cardinality of the added set |
+| `conjecture_iff` | the A194696 statement ⟺ half-stabilisation + axis vanishing |
+| `conjecture_of_selfsimilar` | (i) + (ii) ⟹ the A194696 statement |
+
+Compiled with `lake env lean research/A194696Symmetry.lean` in the pinned formal-conjectures
+checkout; axiom audit with `#print axioms` (see `/tmp/ax2.lean`).
+
+## 9. What was tried and did not work
+
+* Proving the reflection symmetry of the *whole* pipeline (`addedEdges (reflSet S) = reflSet
+  (addedEdges S)`) in Lean: got through `vertices`/`neighbors`-level infrastructure
+  (`endpoints_reflE`, `reflE_fst/snd`, `reflE_mkEdge`), but the `biUnion`/`filter`/`let` chain of
+  `rawCandidates` resisted a cheap proof within the session; the symmetry is therefore used as an
+  explicit hypothesis in `conjecture_iff` / `conjecture_of_selfsimilar`, and verified numerically
+  for all 1200 computed stages instead.
+* Trying to derive "axis part = 0" from the conjecture alone: impossible — `2·P + A = 2·corner`
+  does not force `A = 0`; hence the axis hypothesis is genuinely needed in the reduction (this is
+  why `conjecture_iff` is stated with it).
+* Extending the data past 1200 stages: the simulator is `O(t^2.5)`; `2^11 = 2048` stages would
+  need ≈ 40 min and ≈ 2 GB, and was not run.
+* A direct attack on the `%F` conjecture `a(2^k) = 2^k`: needs the front analysis (Pascal mod 2);
+  not attempted beyond the saturation evidence of §5.
+
+## 10. Status: known vs. new
+
+* **Known:** the terms; the conjecture; the growth rule; that the structure is symmetric (obvious
+  from the illustration).
+* **New (this session), modulo literature check:** the exact front description at dyadic stages
+  (§6b, which subsumes the `%F` formula `a(2^k) = 2^k` and explains the corner tips); the exact
+  decomposition
+  `added = 2·posHalf + axisPart` as a theorem and its use as a reduction; the *dyadic saturation*
+  observation with its exact verification to `k = 10`; the *exact stationarity* of the radius-12
+  dyadic corner windows for `k = 4..10`; the sharp self-similarity statement (i)+(ii) and the
+  Lean proof that it implies the conjecture; the Lean formalisation of the reduction.
+* **Not proved:** the conjecture itself; the saturation theorem; the corner self-similarity;
+  the `%F` formulas of A194441/A194693.
+
+## 11. Next steps
+
+1. Prove **saturation** (§5) by induction on `k`: the statement "at stage `2^k` every exposed
+   branchable endpoint other than the two corners has both continuations crossed" is a statement
+   about a *finite* configuration once the corner windows are known, and the front has a
+   Pascal-mod-2 description (the `%F` formula `a(2^k) = 2^k` says exactly that the top row at
+   stage `2^k` is a complete zigzag of length `2^k`).
+2. Prove **corner stationarity** (§6): show that the corner neighbourhood at stage `2^(k+1)` is
+   the translate of the one at `2^k`. The data says it is already true from `k = 4` at radius 12;
+   the natural route is the self-similarity of the front, which reduces to Pascal's rule mod 2.
+3. With 1 and 2, `conjecture_of_selfsimilar` gives the conjecture, and the `%F` formulas of
+   A194441/A194693 follow as corollaries of the same front analysis.
+
+## 12. How to reproduce
+
+```bash
+# environment (already built): Lean 4.33.1 + Mathlib v4.33.1, formal-conjectures at 9097e2f
+cd /workspace/fc && export PATH="$HOME/.elan/bin:$PATH"
+lake env lean research/A194696Symmetry.lean     # 0 errors, 0 sorries
+
+# the model and the data
+cd /workspace/research/a194696
+python3 sim.py 200            # stages 0..200 with the A194441 check
+python3 collect2.py           # 1200 stages -> data2.json  (8.8 min)
+python3 saturate.py           # dyadic saturation, k = 4..10
+python3 corner.py 1024 12     # corner windows, radius 12
+python3 corner.py 1024 20     # corner windows, radius 20
+python3 front.py              # the top zigzag at dyadic stages
+```
+
+`data2.json` holds `added`, `P` (positive half), `A` (axis part), `maxy`, `active` for
+stages 0..1200.
+
+## 13. Honest summary
+
+The conjecture is **not proved**. What is proved (Lean, sorry-free) is the structural reduction:
+the factor 2 is the mirror symmetry of the growth, and the conjecture is equivalent — given the
+vanishing of the axis term — to the stabilisation of one half; moreover the sharp dyadic
+self-similarity (i)+(ii) implies the conjecture (`conjecture_of_selfsimilar`). What is discovered
+(computation, exact, verified to the scales shown) is the mechanism: the dyadic stage adds exactly
+the top zigzag, which creates the two corner tips; at that moment the rest of the structure is
+crossing-saturated; and the corner neighbourhoods are scale-invariant. Those three facts, if
+proved for all `k`, give the conjecture. They are, however, exactly as hard as the conjecture
+itself, and nothing here proves them.
+
+## 14. Session 2 (2026-12-22 23:30 → ): the self-similarity is an exact self-embedding
+
+### 14.1 What was tested
+
+I looked for an exact relation between the dyadic stages rather than a limiting one.
+
+**Finding 4 (self-embedding).** For `T = 2^k`, `H = T/2`, `s = T/4` and the translation
+`φ(x,y) = (x - s, y + H)`:
+
+```
+φ(S(t)) ⊆ S(t + H)      for every 1 ≤ t ≤ H.
+```
+
+Verified exactly (not just in the limit):
+
+| k | T | edges embedded | result |
+| --- | --- | --- | --- |
+| 5 | 32 | 119 | full |
+| 6 | 64 | 437 | full |
+| 7 | 128 | 1677 | full |
+| 8 | 256 | 6555 | full |
+| 9 | 512 | 25887 | full |
+| 10 | 1024 | 102791 | full |
+| 11 | 2048 | 409507 | full (`k11.py`: `tr(S(1024)) <= S(2048)` is `True`) |
+
+The containment holds for **every** `t` in `1..H`, not only for `t = H`; the earlier test
+`s → s + H` on the added sets passed for all 512 values of `s` at `k = 10`. For non-dyadic `T`
+the embedding *fails* (tested `t ↦ 2t` for `t ≤ 100`): the phenomenon is specific to dyadic
+scales.
+
+**Consequence.** The right corner tip of `S(T)` is `φ` of the right corner tip of `S(H)`, and the
+"middle" part of `S(T)` (the part outside the two copies) has `x`-extent at most `T/4 + 1`. Hence
+for `T/4 > R` the radius-`R` corner window of `S(T)` *is* the radius-`R` corner window of `S(H)`,
+translated — this is the corner stationarity of §6, now reduced to Finding 4.
+
+### 14.2 The mechanism, and the exact obstruction
+
+Translation does **not** preserve the wedge condition `2|x| ≤ y`:
+
+* for `v = (a,b)` with `a ≤ 0`, `2|a - s| ≤ b + H` ⟺ `2|a| ≤ b` — preserved;
+* for `a > 0` the image is *always* admissible (`2(s-a) ≤ H + b` for `a ≥ 0`), whereas the
+  original needs `2a ≤ b`.
+
+So the copy acquires extra admissible vertices: the **wedge defects**
+`D(t) = {(a,b) ∈ S(t) : a > 0, 2a > b}`. For the copy to grow like the original, every translated
+defect must be non-exposed in `S(T)`.
+
+**Finding 5 (degree transfer).** Let `T = 2^k`, `H = T/2`, `s = T/4`. For every vertex `v` of
+`S(H)` with `v ≠ (0,0)` and `v ≠ (s,H)` (the right corner tip):
+
+* `deg_{S(T)}(φ(v)) = deg_{S(H)}(v)` if `v` is wedge-admissible (`v.x ≤ 0` or `2 v.x ≤ v.y`);
+* `deg_{S(T)}(φ(v)) ≥ 2` if `v ∈ D(H)` (defect).
+
+The only two exceptions at every scale are `(0,0)` (degree 1, image the left corner tip, degree 3
+because the tip also carries the front diagonal) and the right corner tip `(s,H)` (degree 1, image
+the axis top `(0,T)`, degree 2 — the two copies meet there). Verified at `T = 64, 128, 256, 512`
+with **exactly 2 exceptions each time** (345, 1280, 4906, 19171 vertices respectively; e.g. at
+`T = 512`, 19171 vertices, 2 exceptions).
+
+So the defects are compensated: each translated defect is blocked, either by an edge of the
+"middle" part of `S(T)` or, on the axis `x = 0`, by the mirror copy. This is the exact reason why
+the dyadic structure is self-similar and why the self-similarity is not a general `t ↦ 2t`
+phenomenon: at a dyadic stage the front is complete, so the middle's boundary has exactly the
+right shape to block the defects.
+
+### 14.3 The k = 11 level
+
+`k11.py` (stage 2048, 1 634 325 edges, `fast2.py` incremental simulator validated against
+`sim.py` for `t ≤ 80`):
+
+* `tr(S(1024)) ⊆ S(2048)`: **True**, 409 507 edges;
+* saturation: exactly **2** exposed branchable sites with a free continuation,
+  `(±1024, 2048)`, 2 each;
+* front: exactly **2048** elements at height 2048;
+* `added(2048) = 2048`.
+
+### 14.4 Growth after a dyadic stage is confined above the corner height
+
+For `T = 1024`, every stage `T+n` with `1 ≤ n ≤ 126` has all its additions at height `≥ T-1`, and
+the height-`T-1` additions occur only at offsets `2^j - 1`. So after a dyadic stage the "middle"
+is frozen and the whole subsequent growth takes place inside the two corner copies — the
+structural form of the conjecture.
+
+### 14.5 What this gives, and what it does not
+
+Reduced, verified architecture (still conjectural as a whole):
+
+```
+Finding 4 (self-embedding) ⟹ corner stationarity (§6)
+corner stationarity + saturation + locality ⟹ P(2^k+n) stable ⟹ A194696
+```
+
+and Finding 5 is the lemma from which Finding 4 should be proved by induction on `t`
+(the inductive step needs, in addition, that the "middle" edges never cross a copy candidate,
+which is what the exact embedding verifies).
+
+**Not proved:** Finding 4, Finding 5 and the saturation theorem for general `k`. Finding 5 is now
+the sharpest formulation of the remaining obstacle: it is a statement about *degrees of vertices*
+of the dyadic structure, and it is exactly the kind of statement that an induction on `k`
+(front ⟶ defects ⟶ degrees) could establish. No such induction was completed.

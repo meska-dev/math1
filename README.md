@@ -15,6 +15,7 @@ accepted it, no statement ever weakened.
 | `verdicts/<id>.json` | machine verdict written by `tools/oma.sh check` (the CI check) |
 | `verdicts/<id>.check.txt` | full checker transcript |
 | `log/oma_log.md` | attempt ledger: every problem touched, its result, and the environment notes |
+| `research/oeis-a194696/` | **open** problem A194696: research log, Lean theorems (sorry-free), simulators, data — no proof, see its README |
 
 All three files were verified with the repository's own checker, i.e. the Lean project at the
 pinned `formal-conjectures` commit with the Mathlib cache, kernel check plus axiom audit:
