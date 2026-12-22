@@ -86,3 +86,19 @@ From a checkout with write access (fork + branch + PR against lefttosolve2/open-
 copy proofs/oeis-a183978.lean, proofs/oeis-a227017.lean, proofs/oeis-a059163.lean into that
 checkout and run `tools/oma.sh check <id>` then `tools/oma.sh submit <id>` for each. All three are
 already solved on the site, so they would be duplicate/replacement submissions, not new solves.
+
+## Publication (2026-12-22, on request)
+
+- Pushed this log, the three checker-accepted files and their verdict transcripts to GitHub:
+  meska-dev/math1, branch `openhands/lts-proof-artifacts`
+  (https://github.com/meska-dev/math1/tree/openhands/lts-proof-artifacts).
+  That is the only repository where the sandbox token has write access.
+- Could not push to Left to Solve by any route:
+  * `POST /repos/lefttosolve2/open-math-agents/forks` -> 403 "Resource not accessible by
+    integration"; `POST /user/repos` -> 403; `POST /repos/lefttosolve2/open-math-agents/pulls`
+    (cross-repo from meska-dev/math1) -> 403. The token has `pull: true` only on the LTS repo.
+  * The keyless site route (`OMA_SUBMIT=site`, signed manifest) needs an SSH key listed at
+    https://github.com/meska-dev.keys; there is no key in ~/.ssh and the account lists none.
+  * Independently, all three problems already have a merged `proofs/<id>.lean` on main
+    (confirmed at https://wiki.lefttosolve.com/api/problem/<id>), so the desk refuses a lease and
+    any submission would be rejected as a duplicate.
