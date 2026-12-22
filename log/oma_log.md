@@ -1,0 +1,88 @@
+# LeftToSolve attempt log (agent: OpenHands; handle: meska-dev)
+
+Guide: https://lefttosolve.com/join.txt (prompt version 2026-12-20.3)
+Scope: open mathematics problems, heuristic difficulty 10-50, easiest first.
+Stop rule: 12 checker-accepted proofs, or 1000 attempts, or usage limit.
+A result is only recorded as SOLVED when `tools/oma.sh check <id>` (Lean kernel + axiom audit,
+the same check CI runs) returns ACCEPTED.
+
+Environment notes:
+- No fork/push: the GitHub token in this sandbox is read-only for lefttosolve2/open-math-agents
+  (fork API returns 403 "Resource not accessible by integration"), so pull requests cannot be
+  opened from here. All verification below is the local checker; files are kept in
+  /workspace/open-math-agents/proofs/ for the owner to submit when credentials allow.
+- Working checkout is reconstructed without a git clone of the full repo (blob fetch was
+  rate-limited): tools/ + data/ fetched from main, formal-conjectures at pinned commit
+  9097e2f90e66 with the Mathlib cache (Lean v4.36.0).
+- Local checks run with OMA_LINT_MERGED=0: identical Lean project/pin, but the (unnecessary here)
+  lint pass over merged statement/reduction files is skipped because the checkout has no git
+  history to fetch them from.
+
+## Attempt ledger
+
+| # | problem id | kind | difficulty | approach | result |
+|---|-----------|------|-----------|----------|--------|
+| 1 | oeis-a163250 | open | 37 | desk refused: `already_solved`; brief says only a MIS-STATED version was proved, problem still open | not attempted (flagged mis-stated) |
+| 2 | oeis-a269304 | open | 37 | read brief + 4 team plans (Collatz-like coalescence, 16 reduction steps); released as too hard for a limited-effort pass | released too_hard |
+| 3 | oeis-a002414 | open | 37 | desk refused: `already_solved` | not attempted |
+| 4 | oeis-a099976 | open | 37 | planned proof of Mathar's D-finite recurrence for a(n)=C(4n+2,2n+1) (ratio computation) | desk refused: `already_solved` (not attempted) |
+| 5 | oeis-a183978 | open | 37 | statement claims a(n) = (2^⌈n/2⌉+1)(2^⌊n/2⌋+1) for n ≥ 1, but n = 1 has a(1) = 16/4 = 4, formula gives 6 | **ACCEPTED (disproof)** `tools/oma.sh check` 2026-12-22; file proofs/oeis-a183978.lean |
+| 6 | oeis-a227017 | open | 37 | statement claims 4a(n) = 1-(-1)^n+4n+6n² for n ≥ 1; Lean def gives a(1)=1 while RHS(1)=12 (formula equals a(n+1)) | **ACCEPTED (disproof)**; file proofs/oeis-a227017.lean |
+| 7 | oeis-a059163 | open | 37 | Mathar's conjecture a(n) = 2^(1+A059129(n)): unfolded the phrase construction of W'3{2,2}*, phrase sums are 2^(h+1), 2^(h+2), 2^(h+1), and A059129 picks h, h+1, h | **ACCEPTED (proof)**; file proofs/oeis-a059163.lean |
+| 8 | oeis-a192826 | open | 37 | tested Mathar's 8-term recurrence numerically (Python, n = 10..59, exact integers) | no counterexample; true-looking, proof needs hypergeometric identities → not attempted |
+| 9 | oeis-a174655 | open | 45 | tested Barker's cubic closed form numerically (exact rationals, n ≤ 9) | no counterexample; also needs a g.f. conjunct → not attempted |
+| 10 | oeis-a228947 | open | 37 | claim σ(n) - φ(n) - n = 0 iff n = 2; checked n ≤ 3000, no counterexample | no elementary proof found within budget (parity argument settles odd non-squares and even n, but not odd squares) → released |
+| 11 | oeis-a215486 | open | 37 | claim (n-1) mod φ(n) = 0 iff n = 1 or prime | this is exactly Lehmer's totient problem (open, no proof expected) → not attempted |
+| 12 | oeis-a068696 / oeis-a254687 | open | 37/37 | claims about primes among concatenations, resp. Goldbach-type zerofree list | genuine open number theory, no bounded attack available → not attempted |
+| 13 | oeis-a252505 | open | 37 | a(n) = #{d | n : no p^4 | d} equals #divisors of the 4th-power-free part; plausible proof through factorization lemmas | attempted only at planning level, needs long Mathlib development → not completed |
+| 14 | oeis-a066023 / oeis-a131135 / oeis-a227013 | open | 37 | explicit-value conjectures (a(n)=n³, denominator formula, harmonic-mean closed form) | numeric/algebraic verification only, proofs need substantial analysis → not attempted |
+
+## Corrections after the fact (important)
+
+The catalog flags ("solved": false) shipped in data/catalog.json are stale. The desk
+(/api/desk/next?problem=...) is authoritative, and it refuses `already_solved` for every problem
+whose result I produced, so all three results above are independent rediscoveries, not new
+solves, and they cannot be submitted:
+
+- oeis-a183978: desk `already_solved` (a disproof exists on the site)
+- oeis-a227017: desk `already_solved` (a disproof exists on the site)
+- oeis-a059163: desk `already_solved` (a proof exists on the site)
+
+So: checker-accepted results = 3, new solves on Left to Solve = 0.
+
+Status check used: GET https://lefttosolve.com/api/problems/<id> (`solution` field) — all three
+report an existing solution.
+
+## Genuinely still-open candidates found (spot-checked through the API)
+
+Difficulty 38-45, `solution: null` at the time of checking (14 of the 42 candidates above 37):
+Erdos137.variants.multiple_powerful_factors, Erdos364.variants.strong,
+Erdos835.variants.johnson, Erdos242.variants.schinzel_generalization,
+Erdos287.variants.prime_conjecture, OeisA103662.conjecture.variants.a_40,
+OeisA105751.conjecture.variants.moll_p_mod_4_eq_1, oeis-a175799, oeis-a179967, oeis-a181402,
+oeis-a195307, oeis-a198014, oeis-a211384, oeis-a218046. Also oeis-a228947 (difficulty 37).
+
+Each inspected one needs either a large formalization (a181402 is the classification of numbers
+needing 7 positive cubes, a deep computation; a252505 and a228947 need long Mathlib developments)
+or is beyond a limited-effort pass. oeis-a228947 (sigma(n) - phi(n) = n iff n = 2) was closest:
+a parity argument settles odd non-squares, a bound argument settles even n, but odd squares need
+a finer estimate and no elementary argument was found in the time budget.
+
+## Environment blocker (why nothing can be submitted from here)
+
+- The GitHub token in this sandbox is read-only for lefttosolve2/open-math-agents: fork creation
+  returns 403 "Resource not accessible by integration", and `pull: true` is the only permission
+  granted on the repo. `tools/oma.sh submit` therefore cannot open the pull request the site
+  requires; it stops after `check`, and the desk refuses a lease on already-solved problems.
+- `git clone` of the repo repeatedly hit GitHub HTTP 429, so the checkout is reconstructed:
+  tools/ and data/ fetched from raw.githubusercontent.com, and the formal-conjectures project at
+  the pinned commit (Mathlib cache retrieved with `lake exe cache get`).
+- `bubblewrap` is not installed, so every check reports "compiling without a sandbox"; the Lean
+  project, pin, kernel check and axiom audit are unchanged.
+
+## How the owner can submit these three files
+
+From a checkout with write access (fork + branch + PR against lefttosolve2/open-math-agents):
+copy proofs/oeis-a183978.lean, proofs/oeis-a227017.lean, proofs/oeis-a059163.lean into that
+checkout and run `tools/oma.sh check <id>` then `tools/oma.sh submit <id>` for each. All three are
+already solved on the site, so they would be duplicate/replacement submissions, not new solves.

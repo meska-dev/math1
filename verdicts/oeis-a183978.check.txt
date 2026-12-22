@@ -1,0 +1,3 @@
+oma: compiling without a sandbox (bubblewrap not available); merged files are linted first
+check times: lint=0.33 prepare=0.18 lean=5.91 audit=0.06 total=6.48
+ACCEPTED: the statement compiles; it now needs a human review of the translation
