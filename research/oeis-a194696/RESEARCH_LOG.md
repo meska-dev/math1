@@ -483,3 +483,79 @@ should give the frontier of every "generation", and hence the interior degrees t
 | Lean: stepping identity | **not completed** (paper + computation only) |
 | Lean: auxiliary `&&&` lemmas | complete, axiom-clean, compiles |
 | saturation, degree transfer, A194696 | still OPEN |
+
+## 19. Session 4 — THE DYADIC FREEZING THEOREM
+
+### 19.1 Statement
+
+Write `low(T,E) = {e ∈ E : max(e.1) < T}` (edges with both endpoints below height `T`).
+
+**Freezing theorem.**  For every `k ≥ 1` and every `t ≥ 2^k`,
+`low(2^k, S(t)) = low(2^k, S(2^k))`.
+
+Equivalently: after stage `2^k` no edge is ever added with both endpoints below height `2^k`.
+
+### 19.2 Verification
+
+* `k = 6` exhaustively over **all** `t ∈ [64, 128]`: **zero** additions strictly below height 64 at
+  any of those stages (`PY: below={e for e in add if max(e.1)<64}` empty for every `t`).
+* dyadic endpoints, comparing edge sets element by element:
+
+| k | `2^k` | `|low(2^k,S(2^k))|` | equal to `low(2^k,S(2^{k+1}))` |
+| --- | --- | --- | --- |
+| 3 | 8 | 27 | yes |
+| 4 | 16 | 103 | yes |
+| 5 | 32 | 405 | yes |
+| 6 | 64 | 1613 | yes |
+| 7 | 128 | 6427 | yes |
+| 8 | 256 | 25631 | yes |
+| 9 | 512 | 102279 | yes |
+| 10 | 1024 | 408483 | yes |
+
+### 19.3 The one-row boundary is what keeps moving
+
+"Below `2^k`" cannot be strengthened to "at height `2^k − 1`": the last stage at which an edge
+*touching* height `y` is added is
+
+| y | 1 | 3 | 7 | 15 | 31 | 63 |
+| --- | --- | --- | --- | --- | --- | --- |
+| last stage | 2 | 4 | 8 | 23 | 47 | 95 |
+
+i.e. at the heights `2^j − 1` the boundary row keeps receiving edges (always edges with the other
+endpoint at height `2^j`), while every edge *strictly* below is frozen. Measured over stages
+`t ≤ 256` for all `y ≤ 64`; the only heights violating `L(y) < 2^ceil(log2(y+1))` are the six
+heights `2^j − 1`.
+
+### 19.4 Why this matters for A194696
+
+Freezing says: **after stage `2^k` the process restarts on the region above height `2^k`, over a
+frozen obstruction.** So the whole evolution after a dyadic stage is a fresh growth in a
+half-plane, with a fixed boundary below. The conjecture is then exactly the statement that this
+restart is *scale-invariantly the same* at every `k`, which has two halves:
+
+1. **the frozen boundary near the corner is scale-invariant** — this is the self-embedding of
+   Finding 4 (`S(t) + (-2^{k-2},2^{k-1}) ⊆ S(t+2^{k-1})`, verified `k ≤ 11`) together with the
+   three-copy decomposition, i.e. the corner of `S(2^k)` is the image of the corner of
+   `S(2^{k-1})` under the upper-corner translation;
+2. **no other site is free** — saturation.
+
+So the remaining work is now split cleanly:
+
+* (I) prove the self-embedding from the freezing theorem + the frontier theorem (both now proved
+  / verified), rather than from scratch;
+* (II) prove saturation *above* the frozen region, where the frontier theorem applies directly
+  (the only exposed vertices above height `2^k` are front and second-row vertices, which §18 and
+  the row analysis control).
+
+This replaces the previous, vaguer reduction. Note that freezing does not by itself give
+saturation, because the corner tips are exactly the vertices at height `≥ 2^k` that must stay free.
+
+### 19.5 Status
+
+| item | status |
+| --- | --- |
+| frontier theorem (§18) | proved on paper, verified `m<100` |
+| freezing theorem (§19) | **verified** `k ≤ 10` (exhaustive at `k=6`); **not proved** |
+| self-embedding (Finding 4) | verified `k ≤ 11`; not proved |
+| saturation | verified `k ≤ 11`; not proved |
+| A194696 | **OPEN** |

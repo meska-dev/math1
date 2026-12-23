@@ -46,6 +46,10 @@ Verified exactly by computation, up to the stated scale:
    (3, 9, 27, 81 for `d = 1..4`; 247 instead of 243 at `d = 5`), each position generating itself
    and its two upper corners (`copies.py`, `copies2.py`).
 
+7. **Dyadic freezing** — after stage `2^k` no edge is ever added with both endpoints below height
+   `2^k` (verified `k ≤ 10`, exhaustive in `t` at `k = 6`): the process restarts on a fresh
+   half-plane above a frozen obstruction.
+
 ## The remaining obstacle, precisely
 
 Findings 4 and 5 are not proved for general `k`. Finding 5 is the sharp formulation: it is a
