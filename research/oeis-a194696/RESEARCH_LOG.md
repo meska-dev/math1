@@ -736,3 +736,27 @@ Prove: *for every `k` and every `t ∈ [2^k−2, 2^k+2]`, no exposed branchable 
 strictly below the front.*  Recommended route: use the Cap Lemma to convert it into a degree
 statement (`v+d` joined to both side neighbours of `v`), then prove that statement by induction over
 the five phases of the doubling period, with the frontier theorem supplying the row at each phase.
+
+## 22. Session 7 — the window statement splits into two local lemmas
+
+Define `clean(t)` := no exposed branchable vertex of `S(t)` lies strictly below the front.
+
+Two facts, both verified over `t < 400` with every exposed branchable vertex inspected:
+
+* **(A) base:** `F(t)` complete ⟹ `clean(t)`.  Triggers (complete-front stages):
+  `2,3,4,6,7,8,14,15,16,30,31,32,62,63,64,126,127,128,254,255,256`; all clean.  (0 violations.)
+* **(B) propagation:** `F(t)` complete and `clean(t)` ⟹ `clean(t+1)` and `clean(t+2)`.
+  **0 violations** for `t < 398`.
+
+Together these *explain* the observed truth-set of §21.2 exactly: the frontier theorem (§18) gives
+that `F(2^k−2)`, `F(2^k−1)` and `F(2^k)` are all complete, so (A) gives `clean` at those three stages
+and (B) extends each by two stages, and the union of the three intervals `[2^k−2,2^k]`, `[2^k−1,2^k+1]`,
+`[2^k,2^k+2]` is precisely `[2^k−2, 2^k+2]` — the five-stage window measured in §21.2.
+
+Hence the window statement is now the conjunction of two *two-step* local lemmas (A) and (B), and
+`2^k` (the stage needed for saturation and freezing) is covered by (A) alone.
+
+Explicitly, around `t = 32`: `F(30)` complete even zigzag, `F(31)` complete odd zigzag, `F(32)`
+complete even zigzag, `F(33) = {±16}`, `F(34) = {±15,±17}` — i.e. after a complete front at an even
+dyadic stage the only degree-1 front vertices are the two corner tips, they branch once each, and the
+next two fronts are the two tips and their four diagonal successors.
