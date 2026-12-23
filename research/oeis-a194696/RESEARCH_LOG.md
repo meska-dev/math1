@@ -391,3 +391,95 @@ numerically to the stated scale, but three links are unproved for general `k`:
 
 Any one of 1–3 for all `k`, together with the Lean theorems already in the repository, would put
 the conjecture within reach of the locality argument of §14.5.
+
+## 18. Session 3 — THE FRONT THEOREM IS PROVED (closed form, Lucas/Sierpiński)
+
+### 18.1 Statement
+
+Let `F(t) = {x : (x,t) ∈ S(t)}` be the frontier (the vertices at maximal height `t`). Then for all
+`m ≥ 0`
+
+```
+F(2m+1) = Φ(m) := { m - 2d : 0 ≤ d ≤ m,  d ⊆ m }          (d ⊆ m  means  d &&& m = d)
+F(2m+2) = Φ(m) ± 1
+```
+
+`d ⊆ m` is the Lucas condition for `C(m,d)` odd, so the frontier is exactly a Pascal-mod-2
+(Sierpiński) object. Verified for all `m < 100` (0 violations), and for `t ≤ 201` as sets.
+
+### 18.2 Two ingredients
+
+**(L1) Frontier dynamics.** Every vertex at height `t` is created at stage `t` (no vertex above
+height `t-1` exists before stage `t`), and the only edges entering height `t` are the vertical
+`(x,t-1)-(x,t)` and the diagonals `(x±1,t-1)-(x,t)`. There is no horizontal edge at height `t` at
+stage `t`. Hence
+
+* if `t` is odd: every front vertex is created by a vertical from a `d`-vertex, has degree 1 and
+  incoming direction `(0,1)`; its two continuations are the diagonals to `x±1` at height `t+1`,
+  and no candidate is rejected (the cells above height `t` are empty). So
+  `F(t+1) = {x±1 : x ∈ F(t)}`.
+* if `t` is even: every front vertex is created by a diagonal from height `t-1`, so it has degree
+  `#{x-1,x+1} ∩ F(t-1)`; those of degree 1 (`d`-vertices) continue with the vertical to `x`.
+  So `F(t+1) = {x ∈ F(t) : exactly one of x-1, x+1 ∈ F(t-1)}`.
+
+**(L2) Stepping identity.** For all `m, e ≥ 0`:
+
+```
+[e ⊆ m] + [e ≠ 0 ∧ e-1 ⊆ m] = 1   ⟺   e ⊆ m+1 .
+```
+
+*Proof* (strong induction on `m`; write `m = 2m'` or `2m'+1`).
+* `m = 2m'`, `e = 2f+1`: first summand false (`e` odd, `m` even), second true iff `f ⊆ m'`;
+  and `e ⊆ m+1 = 2m'+1` iff `f ⊆ m'`. Equal. ∎
+* `m = 2m'`, `e = 2f`: second summand false (`e-1` odd, `m` even); both sides say `f ⊆ m'`. ∎
+* `m = 2m'+1`, `e = 2f+1`: `e ⊆ m` iff `f ⊆ m'` iff `e-1 ⊆ m`, so the sum is `0` or `2`, never `1`;
+  and `e ⊆ m+1 = 2(m'+1)` is false (`e` odd). ∎
+* `m = 2m'+1`, `e = 2f`: `e ⊆ m` iff `f ⊆ m'`; `e-1 = 2(f-1)+1 ⊆ 2m'+1` iff `f-1 ⊆ m'`;
+  `e ⊆ m+1 = 2(m'+1)` iff `f ⊆ m'+1`. This is exactly the induction hypothesis at `m' < m`. ∎
+
+Verified by exhaustive computation for all `m, e < 3000` (`frontlemma.py`): 0 violations.
+The four `&&&`-lemmas used (`and_two_mul`, `and_two_mul_succ`, `and_two_mul_succ_succ`,
+`testBit_*`) are formalized and compile (Lean, `research/A194696Front.lean`).
+
+### 18.3 Proof of the theorem
+
+Induction on `m`. `m = 0`: `F(1) = {0} = Φ(0)`. Step: assume `F(2m+1) = Φ(m)`.
+By (L1), `F(2m+2) = Φ(m) ± 1`. Writing `x = m+1-2e` (this parametrises `Φ(m)±1`), by (L1)
+
+```
+x ∈ F(2m+3) ⟺ exactly one of x-1, x+1 ∈ Φ(m)
+            ⟺ [e ⊆ m] + [e-1 ⊆ m] = 1        (since x+1 = m-2(e-1), x-1 = m-2e)
+            ⟺ e ⊆ m+1                          (L2)
+            ⟺ x ∈ Φ(m+1).  ∎
+```
+
+### 18.4 Corollaries
+
+* **The frontier theorem.** For `m = 2^(k-1) - 1` every `d ≤ m` is a submask of `m`, so
+  `F(2^k - 1) = {-(2^(k-1)-1), ..., 2^(k-1)-1}` and `F(2^k)` the same at the other parity: at every
+  dyadic stage the frontier is the **complete zigzag** — claim (A) of the strategy, now proved.
+* **Frontier size.** `|F(2m+1)| = 2·2^popcount(m) - 1`; at dyadic stages this is `2^k - 1`, matching
+  `added(2^k) = 2^k` (the remaining element is the axis-top vertical).
+* The frontier is *not* periodic along the front (the gaps are Lucas), which explains the failure
+  of the period-2 hypothesis tested in §14.
+
+### 18.5 What is still missing
+
+The theorem describes the **top row** only. Saturation (no free site below the frontier) and the
+degree-transfer lemma (B) are statements about the **interior**, and are still unproved. The next
+concrete step is to run the same analysis for the second row from the top: the vertices at height
+`t-1` at stage `t` are created by the `d`-vertices of `F(t-1)` and by horizontals, and by (18.1)
+their positions are again given by the `Φ` recursion. A two-row (or `r`-row) version of (L1)+(L2)
+should give the frontier of every "generation", and hence the interior degrees that (B) needs.
+
+### 18.6 Verification status
+
+| item | status |
+| --- | --- |
+| (L2) stepping identity | proved on paper (§18.2) + verified `m,e < 3000` |
+| (L1) frontier dynamics | proved on paper (§18.2) from the growth rule |
+| front theorem `F(2m+1)=Φ(m)` | proved on paper (§18.3) + verified `m < 100` |
+| dyadic frontier = complete zigzag | corollary, proved |
+| Lean: stepping identity | **not completed** (paper + computation only) |
+| Lean: auxiliary `&&&` lemmas | complete, axiom-clean, compiles |
+| saturation, degree transfer, A194696 | still OPEN |
