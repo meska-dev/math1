@@ -656,3 +656,83 @@ front, no interior free site" to itself.
 | saturation at `2^k` | verified `k ≤ 11`; follows from frontier + Restart + §20.1 |
 | self-embedding | verified `k ≤ 11`; not derived yet |
 | A194696 | **OPEN** |
+
+## 21. Session 6 — cap characterisation, and the exact truth-set of the Restart Lemma
+
+### 21.1 The cap characterisation (verified, and it is the local form of saturation)
+
+Let `v` be exposed and branchable with axis-parallel incoming direction `d`, and put `w = v + d`
+(the "cap point").  For `d = (0,1)`: the candidates are the two upward diagonals, and their two
+crossing blockers are the diagonals `(w, v+e)` and `(w, v-e)` where `e` is perpendicular to `d`.
+Hence
+
+> **Cap Lemma.** `v` is saturated  ⟺  `w = v+d` is joined to both `v+e` and `v-e`.
+
+This was checked on **95320** vertical-incoming instances for `t ≤ 399`:
+* 0 instances free although capped;
+* 0 instances blocked although not capped and not a duplicate.
+
+So saturation is no longer a statement about *candidates*; it is a statement about the **degree of the
+cap point** — the same language as the degree-transfer lemma of Finding 5.  This is the first time the
+Restart Lemma has been reduced to a local degree condition.
+
+### 21.2 The exact truth-set of "no free site strictly below the front"
+
+Testing every stage `t < 400` (every exposed branchable vertex inspected) gives the complete list of
+stages at which **no** free branchable vertex lies strictly below the front:
+
+```
+2,3,4,5,6,7,8,9,10,  13,14,15,16,17,18,  30,31,32,33,34,
+62,63,64,65,66,  126,127,128,129,130,  254,255,256,257,258
+```
+
+For `k ≥ 5` these are exactly the five-stage **windows**
+
+```
+[2^k − 2, 2^k + 2],
+```
+
+i.e. `30..34, 62..66, 126..130, 254..258` — the property holds not only at the dyadic stage but
+throughout a window of width 5 around it.  (The small stages `2..10` and `13..18` form irregular
+initial blocks.)
+
+Three consequences:
+
+1. the earlier hypothesis "front complete" is **sufficient but far from necessary** (`t = 17` has
+   front `{−8,8}`, wildly incomplete, yet no free site below; conversely `t = 5` has an incomplete
+   front and also no free site below — see §20.3);
+2. any proof must use the *window* structure `[2^k−2, 2^k+2]`, not merely completeness of one row;
+3. it explains why the previous session's 21 "complete-front" stages were only a subset of the truth
+   set.
+
+### 21.3 What this means for the chain
+
+The chain of §20.5 needs the property only at `t = 2^k`, which is inside the window.  Combining
+
+* the Cap Lemma (§21.1) — saturation of `v` = a degree condition at `v+d`,
+* the window structure (§21.2) — no free site below the front for `t ∈ [2^k−2, 2^k+2]`,
+* the frontier theorem (§18) — the front at `2^k` is the complete zigzag,
+
+gives saturation at `2^k` and therefore freezing.  What is still missing is a **proof** of the window
+statement; its shape (five consecutive stages) suggests an induction over the five "phases" of a
+doubling period rather than a single-stage invariant.
+
+### 21.4 Status after session 6
+
+| item | status |
+| --- | --- |
+| candidate dichotomy (§20.1) | proved + verified `t ≤ 299` |
+| **cap characterisation (§21.1)** | **verified, 95320 instances, 0 anomalies**; not proved |
+| frontier theorem (§18) | proved on paper, verified `m < 100` |
+| **truth-set of the Restart Lemma (§21.2)** | **exactly computed for `t < 400`**: windows `[2^k−2, 2^k+2]` |
+| Restart Lemma (at `t = 2^k`) | verified (windows), **not proved** |
+| freezing, saturation | verified `k ≤ 10` / `k ≤ 11`; consequence of the above |
+| self-embedding | verified `k ≤ 11`; not derived |
+| A194696 | **OPEN** |
+
+### 21.5 Restart point
+
+Prove: *for every `k` and every `t ∈ [2^k−2, 2^k+2]`, no exposed branchable vertex of `S(t)` lies
+strictly below the front.*  Recommended route: use the Cap Lemma to convert it into a degree
+statement (`v+d` joined to both side neighbours of `v`), then prove that statement by induction over
+the five phases of the doubling period, with the frontier theorem supplying the row at each phase.
