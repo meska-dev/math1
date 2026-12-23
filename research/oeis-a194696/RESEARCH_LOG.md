@@ -559,3 +559,100 @@ saturation, because the corner tips are exactly the vertices at height `≥ 2^k`
 | self-embedding (Finding 4) | verified `k ≤ 11`; not proved |
 | saturation | verified `k ≤ 11`; not proved |
 | A194696 | **OPEN** |
+
+## 20. Session 5 — the candidate dichotomy, and the Restart Lemma
+
+### 20.1 A proved dichotomy (this is the reason saturation is even possible)
+
+Re-read the rule (`sim_core.branch_dirs`): if the incoming direction `d` is **axis-parallel** the two
+candidates are the two **diagonals** through `v`; if `d` is **diagonal** the two candidates are one
+horizontal and one vertical edge.
+
+Only *diagonal* candidates can be rejected by the crossing rule (`is_diag e ∧ opp_diag e ∈ E`), and
+no candidate of an exposed vertex can be a duplicate (it would raise the degree above 1). Hence:
+
+**Dichotomy (proved, one line).**
+* a vertex with diagonal incoming direction, exposed and branchable, is **always free**;
+* a vertex with axis-parallel incoming direction, exposed and branchable, is free only if one of the
+  two crossing diagonals is missing.
+
+Consequence: saturation can only ever hold among axis-incoming vertices. Verified: over stages
+`t ≤ 299`, of 7744 exposed branchable diagonal-incoming vertices **0** were fully blocked, and of
+74982 axis-incoming ones 6904 were not fully blocked (all of them on the front).
+
+### 20.2 Correction of a misclassification
+
+An earlier scan in this session labelled the incoming direction `(0,-1)` as type `d`. It is a
+*vertical* (axis-parallel) incoming direction, whose candidates are the two **downward** diagonals;
+those are blockable. At stage 64 the 40 exposed branchable vertices strictly below height 64 split
+as 28 with incoming `(0,-1)` and 12 with horizontal incoming — all axis-parallel, all with 0 free
+continuations — plus exactly the two corner tips, which are the only diagonal-incoming ones.
+
+### 20.3 A refuted hypothesis (do not reuse)
+
+> "every free branchable site lies on the front" — **FALSE**: 21012 counterexamples for `t ≤ 399`
+> (e.g. `t = 11`, `(±2,10)` free at height 10 < 11; `t = 24`, `(±1,19)` free at height 19 < 24).
+
+Free sites strictly below the front exist at every stage whose front has gaps, so saturation is a
+genuinely dyadic phenomenon, not a general one.
+
+### 20.4 The Restart Lemma (verified, not proved)
+
+**Definition.** `F(t)` is *complete* if the front vertices at height `t` form a gap-free symmetric
+zigzag (consecutive x-coordinates differ by exactly 2 and `min = -max`).
+
+**Restart Lemma.** If `F(t)` is complete, then **no exposed branchable vertex of `S(t)` lies strictly
+below the front**.
+
+Verification. The complete-front stages with `t < 500` are
+`2, 3, 4, 6, 7, 8, 14, 15, 16, 30, 31, 32, 62, 63, 64, 126, 127, 128, 254, 255, 256`
+(21 stages; all the `2^k − 1` and `2^k`, plus `6`). At each of them the number of free sites below the
+front is **0**. Exhaustive test over `t < 500`, every exposed branchable vertex inspected.
+
+### 20.5 The chain, and where the whole gap now sits
+
+1. Frontier theorem (§18, proved on paper): `F(2^k)` is the complete zigzag, and it has `2^{k-1}+1`
+   vertices of which exactly the two ends have degree 1 (every interior front vertex is hit by two
+   diagonals).
+2. Restart Lemma (§20.4): complete front ⇒ no free site below the front.
+3. By §20.1 the only free sites are therefore on the front; by 1 they are exactly the two ends, and
+   their incoming direction is diagonal, so by §20.1 they are free forever.
+
+Hence **saturation at `2^k`, and the freezing theorem**: all additions after stage `2^k` have an
+endpoint at height ` ≥ 2^k`, since the only free sites are the two corner tips at height `2^k`.
+
+Verified end to end at every dyadic stage up to 2048: complete front, `|F| = 2^{k-1}+1`, and exactly
+two free sites `(±2^{k-1}, 2^k)` with two continuations each.
+
+So the remaining gap is now **one lemma**, not three: prove the Restart Lemma. Everything else in the
+chain is either proved (§18) or a one-line consequence (§20.1).
+
+### 20.6 What a proof of the Restart Lemma must do
+
+The obstruction is that free sites below the front do exist when the front has gaps, so the lemma is
+not a general invariant — completeness of the front must be used. Data for the gap-front stages
+suggests the right inductive statement:
+
+* every free branchable site below the front is "shadowed" by a gap of the front *at the stage at
+  which the site became free* (`t = 22`: free at `x = ±3`, front gap `|x| ≤ 4`;
+  `t = 23`: free at `x = ±2,±3,±4`, gap `|x| ≤ 4`; `t = 19`: free at `x = ±6`, gap `|x| ≤ 6`);
+* the naive version "`|x| ≤` current gap radius" fails (`t = 24`, free site `(3,23)` with gap radius 2),
+  so the shadow must be tracked historically, i.e. the lemma needs a time-indexed state, not just the
+  current front.
+
+The natural proof shape: a two-row (or `r`-row) transfer operator, indexed by the height offset `r`
+and the *stage offset*, whose state space is finite for each fixed `r` and which sends "complete
+front, no interior free site" to itself.
+
+### 20.7 Status after session 5
+
+| item | status |
+| --- | --- |
+| candidate dichotomy (§20.1) | **proved** (one line) + verified `t ≤ 299` |
+| frontier theorem (§18) | proved on paper, verified `m < 100` |
+| Restart Lemma (§20.4) | **verified** at all 21 complete-front stages `t < 500`; **not proved** |
+| "all free sites on the front" (§20.3) | **refuted** |
+| freezing theorem | verified `k ≤ 10`; follows from frontier + Restart |
+| saturation at `2^k` | verified `k ≤ 11`; follows from frontier + Restart + §20.1 |
+| self-embedding | verified `k ≤ 11`; not derived yet |
+| A194696 | **OPEN** |
