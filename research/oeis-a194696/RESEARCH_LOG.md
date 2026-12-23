@@ -346,3 +346,48 @@ which is what the exact embedding verifies).
 the sharpest formulation of the remaining obstacle: it is a statement about *degrees of vertices*
 of the dyadic structure, and it is exactly the kind of statement that an induction on `k`
 (front ⟶ defects ⟶ degrees) could establish. No such induction was completed.
+
+## 15. Finding 6 — the copies form a ternary family
+
+Searching *all* translations that embed a smaller dyadic structure into `S(1024)` (`copies.py`,
+`copies2.py`) gives:
+
+| structure | number of positions in `S(1024)` | positions |
+| --- | --- | --- |
+| `S(512)` | 3 | `(0,0)`, `(±256, 512)` |
+| `S(256)` | 9 | the 3 above plus `(±128, 256)`, `(±128, 768)`, `(±384, 768)` |
+| `S(128)` | 27 | … |
+| `S(64)` | 81 | … |
+| `S(32)` | 247 | (not `3^5 = 243`: four extra positions appear) |
+
+So to first approximation `S(2^(k-d))` sits inside `S(2^k)` at `3^d` positions, each position of
+level `j` generating three of level `j-1`: itself and its two upper corners
+`p ± (2^(j-2), 2^(j-1))`. That is the Sierpiński/ternary shape one expects from a Pascal-mod-2
+front; the excess at `d = 5` (247 instead of 243) is the first sign of the extra small-scale
+coincidences that the "middle" contributes.
+
+This is the most complete description of the self-similarity obtained so far, and it suggests the
+proof route: prove that the *positions* of the copies satisfy the ternary recursion (a purely
+combinatorial statement about the front), then derive the degree transfer (Finding 5) from it.
+
+## 16. k = 11 counts (sharp self-similarity at the next level)
+
+`k11b.py`, stage 2112:
+
+* `P(2048+n) = P(1024+n) = P(512+n)` for every `1 ≤ n ≤ 64` (identical lists);
+* `A(2048+n) = 0` for every `1 ≤ n ≤ 64`.
+
+So the sharp self-similarity (i)+(ii) of §7 now holds at `k = 10 → 11` for `n ≤ 64`, and (i)
+holds at `k = 11`.
+
+## 17. Status after session 2
+
+Still **OPEN**. The chain of implications is now fully explicit and each link is verified
+numerically to the stated scale, but three links are unproved for general `k`:
+
+1. front theorem (dyadic additions = the complete zigzag) — verified `k ≤ 11`;
+2. degree transfer (Finding 5) — verified `T ≤ 512`, 2 exceptions;
+3. saturation (only the corners are free) — verified `k ≤ 11`.
+
+Any one of 1–3 for all `k`, together with the Lean theorems already in the repository, would put
+the conjecture within reach of the locality argument of §14.5.

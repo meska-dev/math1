@@ -42,6 +42,9 @@ Verified exactly by computation, up to the stated scale:
    blocked. Verified at `T = 64, 128, 256, 512` with exactly 2 exceptions each time.
 5. `A(2^k + n) = 0` for `1 ≤ n ≤ 2^(k-1)` and `P(2^k+n) = P(2^(k+1)+n)` for `1 ≤ n ≤ 2^(k-1)`,
    verified for `k ≤ 11` (`n ≤ 64` at `k = 11`, `n ≤ 256` at `k = 9`).
+6. **Ternary copy family** — `S(2^(k-d))` sits inside `S(2^k)` at `3^d` translations
+   (3, 9, 27, 81 for `d = 1..4`; 247 instead of 243 at `d = 5`), each position generating itself
+   and its two upper corners (`copies.py`, `copies2.py`).
 
 ## The remaining obstacle, precisely
 
